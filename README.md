@@ -2,13 +2,13 @@
 
 把规则排列的游戏素材、图块或图标切成透明 PNG，按原位置编号。只需一个 HTML 文件，浏览器离线运行。
 
-**[下载独立版 GridSnip.html](https://github.com/ctdd123/GridSnip/releases/latest/download/GridSnip.html)**　·　[English](#english)　·　[使用示例](#使用示例)　·　[反馈问题](https://github.com/ctdd123/GridSnip/issues)
+**[在线试用，免安装](https://ctdd123.github.io/GridSnip/)**　·　[下载离线版](https://github.com/ctdd123/GridSnip/releases/latest/download/GridSnip.html)　·　[English](#english)　·　[使用示例](#使用示例)　·　[反馈问题](https://github.com/ctdd123/GridSnip/issues)
 
 ![GridSnip 切分 5 列、3 行的像素物品图集](docs/preview.png)
 
 ## 从这里开始
 
-1. 下载上面的 HTML 文件，或下载源码并解压，双击 `index.html`，用新版 Edge 或 Chrome 打开。
+1. [在浏览器里试用](https://ctdd123.github.io/GridSnip/)，或下载上面的 HTML 文件，用新版 Edge 或 Chrome 打开。
 2. 首次打开会载入 15 个示例图标，直接点 **下载 ZIP** 试试。换成自己的图片时，可以点「打开图片」、拖入文件或粘贴截图。
 3. 调好列数、行数，或者切换到「按单格尺寸」。有留白时展开「边距与间隔」，让网格贴着图案边界。
 4. 点击不需要的格子将其排除。选好后下载并解压 ZIP。原图不会被改动。
@@ -39,7 +39,7 @@
 
 ## English
 
-GridSnip is an offline sprite sheet slicer with a Simplified Chinese interface. Download [GridSnip.html](https://github.com/ctdd123/GridSnip/releases/latest/download/GridSnip.html) or open `index.html` from the extracted source. The app has no runtime dependencies and makes no network requests.
+[Try GridSnip in your browser](https://ctdd123.github.io/GridSnip/). GridSnip is a sprite sheet slicer with a Simplified Chinese interface. Download [GridSnip.html](https://github.com/ctdd123/GridSnip/releases/latest/download/GridSnip.html) for offline use or open `index.html` from the extracted source. Images are processed locally. No installation or sign-in is required.
 
 Open or drop a static PNG, JPEG or WebP image. Choose **按行列数** to enter columns and rows or **按单格尺寸** for tile width and height. Adjust symmetric margins and gaps under **边距与间隔**. Click a tile to exclude it. **下载 ZIP** exports PNGs and an optional JSON manifest. Skipping transparent cells never renumbers later files. Filenames are one-based, manifest indices are zero-based. Only complete tiles are exported.
 
