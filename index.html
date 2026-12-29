@@ -1,0 +1,1134 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 ctdd123
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>GridSnip · 离线精灵图切分</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#162d2b;--muted:#607571;--line:#dce5e2;--accent:#087861;--paper:#fff;--tint:#edf6f2;--num:"Segoe UI",sans-serif}
+body{margin:0;background:#f4f7f6;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input{font:inherit;color:inherit}
+button,summary,.toggle,.check,input[type=checkbox]{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;font-weight:600;white-space:nowrap;border-radius:9px;background:none;transition:background-color .14s,color .14s}
+button:disabled{opacity:.48;cursor:default}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible,summary:focus-visible,#stage:focus-visible{outline:3px solid #4cc5a4;outline-offset:2px}
+.ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{width:min(1160px,92%);margin:auto}
+nav,.brand,.local,.actions,.lead,.bar,.bottom,.title,.tools,.toggle,.check,.modes,summary,#hint,footer{display:flex;align-items:center}
+nav{height:70px;gap:24px}
+.brand{font:750 23px/1 var(--num);letter-spacing:-.75px;gap:10px;margin-right:auto}
+.local{color:var(--muted);font-size:13px;gap:6px}
+.local .ico{color:var(--accent);width:16px}
+nav .plain{position:relative;font-size:13px}
+nav .plain:before{content:"";height:16px;position:absolute;left:-8px;border-left:1px solid var(--line)}
+.plain,.primary{padding:0 16px;height:42px}
+.plain{color:#415954}
+.plain:hover{background:#e4eeea}
+.primary{background:var(--accent);color:white;box-shadow:0 2px 4px #10564611}
+.primary:enabled:hover{background:#056450}
+.link{color:#08745d;padding:4px;font-size:13px}
+.link:enabled:hover{background:var(--tint)}
+.lead{justify-content:space-between;gap:18px;margin:32px 0 23px}
+h1,h2,p{margin:0}
+h1{letter-spacing:-.03em;font-size:28px;line-height:1.3}
+.lead p{color:var(--muted);margin-top:6px}
+.actions{gap:6px}
+#open{padding:0 20px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 345px;gap:22px;align-items:start}
+.card,.stats{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 8px #163e3305}
+.viewer{overflow:hidden}
+.bar,.bottom{gap:10px;padding:0 20px}
+.bar{height:60px;white-space:nowrap}
+.bar>.ico{color:var(--muted)}
+#name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tag{border-radius:5px;background:#def4ea;color:#00674f;font-size:12px;padding:1px 7px}
+#size{font:13px var(--num);color:var(--muted)}
+.toggle{position:relative;gap:8px;margin-left:auto;font-size:13px;color:#465c57}
+.toggle input{position:absolute;width:30px;height:100%;opacity:0}
+.toggle span{width:30px;height:17px;border-radius:16px;background:#a1afac;padding:3px}
+.toggle span:after{content:"";display:block;border-radius:100%;width:11px;height:11px;background:white}
+.toggle input:checked+span{background:var(--accent)}
+.toggle input:checked+span:after{margin-left:auto}
+.toggle input:focus-visible+span{outline:2px solid #51b69e;outline-offset:3px}
+#stage{position:relative;width:100%;height:clamp(350px,37.6vw,468px);background:conic-gradient(#253338 25%,#202d32 0 50%,#253338 0 75%,#202d32 0) 0 0/26px 26px;display:grid;place-items:center;overflow:hidden;outline-offset:-3px;user-select:none}
+#preview{position:absolute;display:block;max-width:100%;max-height:100%;cursor:crosshair}
+#drop{position:absolute;inset:12px;display:grid;place-items:center;color:white;background:#05614eea;border:2px dashed #8af5ce;font-size:20px;font-weight:600;border-radius:12px;pointer-events:none}
+.bottom{height:54px;justify-content:space-between;gap:8px}
+#hint{color:#536964;font-size:13px;gap:6px}
+#hint .ico{width:16px}
+.tools{gap:10px}
+.tools i{height:13px;border-right:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:19px 0;margin-top:16px}
+.stats div{padding:0 12%;min-width:0}
+.stats div+div{border-left:1px solid var(--line)}
+.stats small{font-size:13px;color:var(--muted)}
+.stats b{display:block;font:600 20px/1.4 var(--num);margin-top:4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#selected{color:var(--accent)}
+.options{padding:22px 23px 17px}
+fieldset{min-width:0;border:none;margin:0;padding:0}
+.title{gap:9px}
+.title .ico{color:var(--accent);width:20px;height:20px}
+h2{font-size:17px;line-height:1.45}
+#reset{margin-left:auto}
+.modes{margin:16px 0;padding:4px;border-radius:10px;background:#eff3f2}
+.modes button{flex:1;height:34px;color:#63746f;font-size:13px;font-weight:500;border-radius:7px}
+.modes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #17352d21;color:#086650;font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pair label,.filename{display:grid;gap:6px;font-size:13px;font-weight:500;color:#38514c}
+input[type=number],input[type=text]{display:block;width:100%;min-width:0;height:39px;padding:7px 11px;background:white;color:var(--ink);border:1px solid #d1ddda;border-radius:8px;font:500 15px var(--num)}
+input[type=number]:hover,input[type=text]:hover{border-color:#85ab9e}
+details{margin-top:13px}
+summary{font-size:13px;color:#3d5650;list-style:none;gap:6px;padding:4px 0}
+summary::-webkit-details-marker{display:none}
+summary .ico{width:16px}
+summary span{margin-left:auto;font:13px var(--num);color:var(--muted)}
+details[open] summary .ico{transform:rotate(180deg)}
+details .pair{margin-top:10px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0 20px}
+.filename{margin:15px 0 6px}
+#sample{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:16px}
+.check{gap:9px;margin:11px 0;line-height:20px;color:#324e46;font-size:13px}
+.check input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+#export{width:100%;height:47px;margin-top:12px;font-size:15px}
+#status{font-size:12px;text-align:center;color:var(--muted);margin-top:9px;min-height:18px;overflow-wrap:anywhere}
+#alert,#note{background:#fff2df;color:#834005;border:1px solid #efdbc0;padding:10px 14px;border-radius:10px}
+#alert{margin-bottom:12px}
+#note{margin-top:12px}
+footer{color:#647c76;font-size:12px;justify-content:space-between;padding:22px 2px 28px}
+dialog{border:0;color:var(--ink);width:min(470px,92%);padding:27px;box-shadow:0 16px 50px #132c2650;border-radius:18px}
+dialog::backdrop{background:#10282180}
+dialog form{float:right}
+dialog button.plain{font:24px var(--num);height:28px;padding:0 6px}
+ol{padding-left:20px}
+li{margin:12px 0}
+dialog p{font-size:13px;color:var(--muted);margin-top:10px}
+@media(max-width:1000px){
+.workspace{grid-template-columns:minmax(0,1fr) 305px;gap:16px}
+.options{padding:19px}
+.stats div{padding:0 9%}
+#stage{height:clamp(260px,38vw,390px)}
+.bar,.bottom{padding:0 13px;gap:7px}
+}
+@media(max-width:800px){
+.workspace{grid-template-columns:minmax(0,1fr)}
+.wrap{width:min(94%,670px)}
+#stage{height:min(57vw,405px)}
+.lead{margin:21px 0;flex-wrap:wrap;gap:13px}
+.local{display:none}
+.lead p{font-size:13px}
+.lead h1{font-size:23px}
+.stats{padding:12px 0;margin-top:12px}
+.stats b{font-size:17px}
+#name{max-width:42vw}
+nav{height:59px}
+.brand{font-size:21px}
+.brand svg{width:31px;height:31px}
+.actions{flex-direction:row-reverse}
+.plain,.primary{padding:0 10px}
+#size{display:none}
+}
+@media(max-width:450px){
+.wrap{width:93%}
+.lead{margin:18px 0 14px}
+.stats b{font-size:15px}
+.stats small,#hint,.toggle{font-size:12px}
+#hint .ico{display:none}
+.tools{gap:5px}
+.bar,.bottom{height:46px}
+.bar>.ico,.bar #tag{display:none}
+#name{max-width:52vw}
+footer{font-size:11px;flex-wrap:wrap;gap:6px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 12h18M12 3v18"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3M12 15V4m-5 5 5-5 5 5"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3M12 4v11m-5-5 5 5 5-5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 .5 6"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12 12 13.6M12 16.6v.1"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-point" viewBox="0 0 24 24"><path d="m4 3 6.2 17 2.3-7.5L20 10Z"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M8 5l9 5"/></symbol>
+</svg>
+<header><nav class="wrap">
+  <div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#087861"/><path fill="#fff" d="M8 8h10v10H8zm0 14h10v10H8zm14 0h10v10H22z"/><path fill="#d1f875" d="m27 5 2.2 5.8L35 13l-5.8 2.2L27 21l-2.2-5.8L19 13l5.8-2.2z"/></svg>GridSnip</div>
+  <span class="local"><svg class="ico"><use href="#i-lock"/></svg>本地处理，图片不上传</span>
+  <button id="help" class="plain"><svg class="ico"><use href="#i-help"/></svg>使用说明</button>
+</nav></header>
+<main class="wrap">
+  <section class="lead">
+    <div><h1>精灵图切分</h1><p>将整张素材图切成独立的 PNG，保留透明背景。</p></div>
+    <div class="actions">
+      <button id="demo" class="plain"><svg class="ico"><use href="#i-reset"/></svg>加载示例</button>
+      <button id="open" class="primary"><svg class="ico"><use href="#i-upload"/></svg>打开图片</button>
+      <input id="picker" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+  </section>
+  <div id="alert" role="alert" hidden></div>
+  <div class="workspace">
+    <div class="left">
+      <section class="card viewer">
+        <div class="bar">
+          <svg class="ico"><use href="#i-file"/></svg><strong id="name"></strong><span id="tag">示例</span><span id="size"></span>
+          <label class="toggle"><input type="checkbox" id="lines" checked><span></span>显示网格</label>
+        </div>
+        <div id="stage" tabindex="0" role="group" aria-label="切分预览，方向键移动，空格键选择或取消格子">
+          <canvas id="preview"></canvas>
+          <div id="drop" hidden>松开鼠标，打开这张图片</div>
+        </div>
+        <div class="bottom"><span id="hint"><svg class="ico"><use href="#i-point"/></svg>点击格子可取消或恢复导出</span>
+          <div class="tools"><button class="link" id="all">全选</button><i></i><button class="link" id="invert">反选</button></div>
+        </div>
+      </section>
+      <div class="stats">
+        <div><small>单格尺寸</small><b id="tile"></b></div>
+        <div><small>网格布局</small><b id="layout"></b></div>
+        <div><small>已选格子</small><b id="selected"></b></div>
+      </div>
+      <div id="note" hidden></div>
+    </div>
+    <section class="card options">
+      <fieldset id="settings">
+        <div class="title"><svg class="ico"><use href="#i-grid"/></svg><h2>切分设置</h2><button class="link" id="reset">重置</button></div>
+        <div class="modes"><button id="count" aria-pressed="true">按行列数</button><button id="fixed" aria-pressed="false">按单格尺寸</button></div>
+        <div class="pair" id="byCount">
+          <label>列数<input type="number" value="5" min="1" max="4096" id="cols"></label>
+          <label>行数<input type="number" value="3" min="1" max="4096" id="rows"></label>
+        </div>
+        <div class="pair" id="bySize" hidden>
+          <label>宽度 (px)<input type="number" value="32" min="1" id="tileW"></label>
+          <label>高度 (px)<input type="number" value="32" min="1" id="tileH"></label>
+        </div>
+        <details id="spacing"><summary>边距与间隔 <span id="summary">0 px</span><svg class="ico"><use href="#i-arrow"/></svg></summary>
+          <div class="pair">
+            <label>左右边距 (px)<input type="number" value="0" min="0" id="marginX"></label>
+            <label>上下边距 (px)<input type="number" value="0" min="0" id="marginY"></label>
+            <label>水平间隔 (px)<input type="number" value="0" min="0" id="gapX"></label>
+            <label>垂直间隔 (px)<input type="number" value="0" min="0" id="gapY"></label>
+          </div>
+        </details>
+        <hr>
+        <div class="title"><svg class="ico"><use href="#i-box"/></svg><h2>导出设置</h2></div>
+        <label class="filename">文件名前缀<input type="text" id="prefix" value="sprite" maxlength="48" autocomplete="off" spellcheck="false" placeholder="sprite"></label>
+        <p id="sample"></p>
+        <label class="check"><input type="checkbox" id="skip" checked>跳过全透明格</label>
+        <label class="check"><input type="checkbox" id="json" checked>附带坐标文件 (JSON)</label>
+      </fieldset>
+      <button id="export" class="primary"><svg class="ico"><use href="#i-save"/></svg><span id="exportText">下载 ZIP</span></button>
+      <div id="status" role="status"></div>
+    </section>
+  </div>
+  <footer>GridSnip 0.1.0 <span>支持拖入或粘贴 PNG、JPG、WebP 图片</span></footer>
+</main>
+<dialog id="guide">
+  <form method="dialog"><button aria-label="关闭" class="plain">×</button></form>
+  <h2>三步切出小图</h2>
+  <ol>
+    <li><b>打开图片。</b>可以选图片、拖入文件，或按 Ctrl + V 粘贴。也可以先用内置示例试一下。</li>
+    <li><b>让网格对齐素材。</b>一行有几个图案就填几列，一共有几排就填几行。也能按每格的像素宽高切图。外圈留白填「边距」，格子之间的留白填「间隔」。</li>
+    <li><b>挑选导出内容。</b>点一下排除不要的格子，再点恢复。下载并解压 ZIP 即可。原图不会改变。文件从左到右、从上到下编号，跳过格子时保留原编号。</li>
+  </ol>
+  <p>只切完整等大的格子。预览区可用方向键移动，用空格键切换选择。改动网格参数会恢复全选。坐标文件以左上角为原点，单位为像素。</p>
+  <p>单张静态图片最大 48 MB、3200 万像素，单边不超过 16384 像素。最多切 4096 格。你的图片仅在本机内存中处理。</p>
+</dialog>
+<script>(function () {
+  'use strict';
+
+  const MAX_CELLS = 4096;
+
+  function checkInteger(value, label, allowZero = false) {
+    if (!Number.isSafeInteger(value) || value < (allowZero ? 0 : 1)) {
+      throw new Error(label + (allowZero ? '必须是大于或等于 0 的整数。' : '必须是正整数。'));
+    }
+  }
+
+  function layout(options) {
+    const {
+      width, height, mode,
+      marginX = 0, marginY = 0, gapX = 0, gapY = 0
+    } = options || {};
+    let { cols, rows, tileW, tileH } = options || {};
+
+    checkInteger(width, '图片宽度');
+    checkInteger(height, '图片高度');
+    checkInteger(marginX, '左右边距', true);
+    checkInteger(marginY, '上下边距', true);
+    checkInteger(gapX, '水平间距', true);
+    checkInteger(gapY, '垂直间距', true);
+    const innerW = width - 2 * marginX;
+    const innerH = height - 2 * marginY;
+    if (innerW < 1 || innerH < 1) {
+      throw new Error('扣除两侧边距后没有可切区域，请减小边距。');
+    }
+
+    if (mode === 'count') {
+      checkInteger(cols, '列数');
+      checkInteger(rows, '行数');
+      tileW = Math.floor((innerW - (cols - 1) * gapX) / cols);
+      tileH = Math.floor((innerH - (rows - 1) * gapY) / rows);
+      if (tileW < 1 || tileH < 1) {
+        throw new Error('每格宽高至少需要 1 像素，请减少行列数或缩小间距。');
+      }
+    } else if (mode === 'size') {
+      checkInteger(tileW, '单格宽度');
+      checkInteger(tileH, '单格高度');
+      if (tileW > innerW || tileH > innerH) {
+        throw new Error('可切区域放不下一格，请减小单格宽高或边距。');
+      }
+      // 第一格无需间距，每多放一格只需再留一个间距。
+      cols = 1 + Math.floor((innerW - tileW) / (tileW + gapX));
+      rows = 1 + Math.floor((innerH - tileH) / (tileH + gapY));
+    } else {
+      throw new Error('请选择按行列或按单格尺寸切图。');
+    }
+
+    if (cols * rows > MAX_CELLS) {
+      throw new Error('一次最多切 4096 格，请减少行列数或增大单格尺寸。');
+    }
+    const extraX = innerW - cols * tileW - (cols - 1) * gapX;
+    const extraY = innerH - rows * tileH - (rows - 1) * gapY;
+    const cells = [];
+    for (let row = 0; row < rows; row++) {
+      const y = marginY + row * (tileH + gapY);
+      for (let col = 0; col < cols; col++) {
+        const x = marginX + col * (tileW + gapX);
+        cells.push({ index: cells.length, row, col, x, y, w: tileW, h: tileH });
+      }
+    }
+    return { cols, rows, tileW, tileH, extraX, extraY, cells };
+  }
+
+  function cleanPrefix(value) {
+    let prefix = String(value ?? '')
+      .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, '_')
+      .replace(/^[\s.]+|[\s.]+$/g, '');
+    if (/^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³]) *(?:\.|$)/i.test(prefix)) {
+      prefix = '_' + prefix;
+    }
+    // 预留 “_4096.png” 的长度，截断时保留完整的 Unicode 字符。
+    return prefix.slice(0, 246).replace(/[\ud800-\udbff]$/, '').replace(/[\s.]+$/, '') || 'sprite';
+  }
+
+  function filename(prefix, index, total) {
+    checkInteger(total, '总格数');
+    checkInteger(index, '格子序号', true);
+    if (index >= total) throw new Error('格子序号超出了总格数。');
+    const digits = Math.max(3, String(total).length);
+    return cleanPrefix(prefix) + '_' + String(index + 1).padStart(digits, '0') + '.png';
+  }
+
+  const api = { layout, filename, cleanPrefix };
+  globalThis.GridMath = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})();
+
+(() => {
+  'use strict';
+
+  const utf8 = new TextEncoder();
+  const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
+    for (let i = 0; i < 8; i++) {
+      value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0);
+    }
+    return value;
+  });
+
+  function crc32(data) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < data.length; i++) {
+      crc = (crc >>> 8) ^ crcTable[(crc ^ data[i]) & 255];
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  const invalidName = /[\\/:*?"<>|\x00-\x1f\x7f\ud800-\udfff]|[. ]$/u;
+  const deviceName = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³]) *(?:\.|$)/iu;
+
+  function pack(files) {
+    if (!Array.isArray(files)) throw new TypeError('需要文件数组');
+    if (files.length > 0xffff) throw new RangeError('文件数量超出 ZIP32 限制');
+
+    // Check every size before allocating the output or computing checksums.
+    const seen = new Set();
+    const entries = [];
+    let size = 22; // End of central directory
+    for (const { name, data } of files) {
+      if (typeof name !== 'string' || !name || invalidName.test(name) || deviceName.test(name)) {
+        throw new Error('ZIP 文件名无效，请使用不含路径的文件名');
+      }
+      if (!(data instanceof Uint8Array)) throw new TypeError('文件内容必须是 Uint8Array');
+      const encoded = utf8.encode(name);
+      if (encoded.length > 0xffff) throw new RangeError('ZIP 文件名过长');
+      const key = name.normalize('NFC').toLowerCase();
+      if (seen.has(key)) throw new Error('ZIP 文件名重复：' + name);
+      seen.add(key);
+      size += 30 + 46 + encoded.length * 2 + data.length;
+      if (size > 0xffffffff) throw new RangeError('压缩包大小超出 ZIP32 限制');
+      entries.push({ encoded, data });
+    }
+
+    const bytes = new Uint8Array(size);
+    const view = new DataView(bytes.buffer);
+    let pos = 0;
+    function u16(n) { view.setUint16(pos, n, true); pos += 2; }
+    function u32(n) { view.setUint32(pos, n, true); pos += 4; }
+    function put(data) { bytes.set(data, pos); pos += data.length; }
+
+    function header(entry) {
+      u16(20);      // ZIP 2.0
+      u16(0x0800);  // UTF-8
+      u16(0);       // Stored
+      u16(0); u16(0x21); // 1980-01-01 00:00
+      u32(entry.crc);
+      u32(entry.data.length);
+      u32(entry.data.length);
+      u16(entry.encoded.length);
+      u16(0);       // No extra field
+    }
+
+    for (const entry of entries) {
+      entry.offset = pos;
+      entry.crc = crc32(entry.data);
+      u32(0x04034b50);
+      header(entry);
+      put(entry.encoded);
+      put(entry.data);
+    }
+    const directory = pos;
+    for (const entry of entries) {
+      u32(0x02014b50);
+      u16(20);
+      header(entry);
+      u16(0); u16(0); u16(0); u32(0); // Comment, disk, attributes
+      u32(entry.offset);
+      put(entry.encoded);
+    }
+    const directorySize = pos - directory;
+    u32(0x06054b50);
+    u16(0); u16(0);
+    u16(entries.length); u16(entries.length);
+    u32(directorySize);
+    u32(directory);
+    u16(0);
+    return bytes;
+  }
+
+  globalThis.GridZip = { pack };
+  if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.GridZip;
+})();
+
+// Each line of a motif is one row of pixels. The three sets of symbols
+// 12345, ABCDE and abcde each index a five-shade palette from dark to light.
+globalThis.makeGridDemo = function makeGridDemo() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+
+  const ink = '#101329';
+  const red = ['#800f3c', '#c71d42', '#ff3549', '#ff6a63', '#ffafa1'];
+  const gold = ['#94381d', '#d76b16', '#ffa725', '#ffdc3b', '#fff59a'];
+  const steel = ['#3d4778', '#697fb4', '#8bb9e2', '#bceafd', '#e7ffff'];
+  const wood = ['#54223a', '#863126', '#c45027', '#ef8232', '#ffbc69'];
+  const cream = ['#8d3f24', '#c67a40', '#eeae5a', '#ffe09a', '#fff4ca'];
+  const blue = ['#27329a', '#285bec', '#2399ff', '#45d9ff', '#a4faff'];
+  const green = ['#086350', '#00a45a', '#21df69', '#81fa5b', '#dcff98'];
+  const teal = ['#19497e', '#0a82a0', '#0fc3c0', '#49f2ca', '#aaffec'];
+
+  let index = 0;
+  function draw(pattern, ...palettes) {
+    const rows = pattern.trim().split('\n').map(row => row.trim());
+    const x = (index % 5) * 32 + Math.floor((32 - rows[0].length) / 2);
+    const y = Math.floor(index / 5) * 32 + Math.floor((32 - rows.length) / 2);
+    index++;
+
+    const symbols = '#*12345ABCDEabcde';
+    const colors = [ink, '#ffffff', ...palettes.flat()];
+    const pixels = [];
+    ctx.fillStyle = ink;
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] === '.') continue;
+        const px = x + i;
+        const py = y + j;
+        // A two-pixel border with stepped corners keeps diagonals crisp.
+        ctx.fillRect(px - 1, py - 1, 3, 3);
+        ctx.fillRect(px - 2, py, 5, 1);
+        ctx.fillRect(px, py - 2, 1, 5);
+        pixels.push([px, py, colors[symbols.indexOf(row[i])]]);
+      }
+    });
+    for (const [px, py, color] of pixels) {
+      ctx.fillStyle = color;
+      ctx.fillRect(px, py, 1, 1);
+    }
+  }
+
+  // Heart
+  draw(`
+    ...33333....33333...
+    ..3444443..3444443..
+    .345555443344455443.
+    3455**55443444555443
+    345**544443344454443
+    345*5444433333444432
+    34454444333333344332
+    23444443333333333322
+    23344333333333333221
+    .233333333333333221.
+    .123333333333335221.
+    ..1233333333335221..
+    ...12333333332221...
+    ....123333332221....
+    .....1233322221.....
+    ......12322221......
+    .......122221.......
+    ........1221........
+    .........11.........
+  `, red);
+
+  // Sword
+  draw(`
+    ..................45
+    ................4555
+    ..............455*54
+    .............45**433
+    ............45**4321
+    ...........45**4321.
+    ..........45**4321..
+    ...DE....45**4321...
+    ..DED#..45**4321....
+    ..DDDC#45**4321.....
+    ..BCEDB#**4321......
+    ...BCEDB#4321.......
+    ....BCCDDC21........
+    ....#a#EdcBD........
+    ...#dcba#BDD#.......
+    ..#cbcd#.#BED#......
+    .BBabc#...#BDD......
+    DEC#b#.....#CD......
+    DCBB........A.......
+    .BA.................
+  `, steel, gold, red);
+
+  // Diamond
+  draw(`
+    ....455555555544....
+    ...45****55555443...
+    ..45*5445544555443..
+    .45*443455543455443.
+    45544335555543355443
+    5555555******5555444
+    .344445*55554333322.
+    .234445555543333221.
+    ..2344455554333321..
+    ...23445555333321...
+    ....234455533321....
+    .....2345543321.....
+    ......23454321......
+    .......234321.......
+    ........2321........
+    .........21.........
+  `, blue);
+
+  // Mushroom
+  draw(`
+    ......34444433......
+    ....34445**55433....
+    ...34445****54433...
+    ..345545****544433..
+    .34**5445**54445532.
+    .45**5444444335**32.
+    345554444333335**532
+    34444433333333355332
+    33333455543333333322
+    233335***53333333221
+    123335***53333332221
+    .122234543222222221.
+    ..11###########111..
+    ....#BCCCCCCCB#.....
+    ....#CD*****DC#.....
+    ....#D***EEEDC#.....
+    ....#DEEEEEDDC#.....
+    .....CDDDDDCCB......
+    ......BCCCCC........
+  `, red, cream);
+
+  // Potion
+  draw(`
+    .....DEDDCDC.....
+    .....CDBCCBC.....
+    .....BCBCCAB.....
+    ...455*****543...
+    ...34455444322...
+    ....#1AABAA1#....
+    .....4544432.....
+    ....454555432....
+    ...45455*55432...
+    ..45555ceeecb32..
+    .45*decdddddcb32.
+    45**dddddceeecb32
+    45*eddddcde*edc32
+    45eddcdcdddeddb32
+    34ddcecdddddccb32
+    .4dcdddddcccbc32.
+    .34cdcccccbbba22.
+    ..34ccbbbbbba22..
+    ...23444443322...
+    .....1222221.....
+  `, steel, wood, green);
+
+  // Coin
+  draw(`
+    ......444444......
+    ....45***55543....
+    ...45*444444432...
+    ..45*43111123432..
+    ..45411444431232..
+    .4541344554432232.
+    .4*41344554432232.
+    .4*21445**5432122.
+    .4521445**5432122.
+    .4521344554332122.
+    .4421334554332122.
+    .3421233443331121.
+    .3421112333211311.
+    ..33232111112321..
+    ..23334333333221..
+    ...223444443221...
+    ....1223333221....
+    ......111111......
+  `, gold);
+
+  // Key
+  draw(`
+    ............45554...
+    ..........45****54..
+    .........45*4333453.
+    ........454211112432
+    ........452.....1432
+    ........452.....1432
+    ........342.....1432
+    .........44111113432
+    .........45444434321
+    ........45422233321.
+    .......45421.11111..
+    ......45421.........
+    .....45421..........
+    ....454233..........
+    ...4542344..........
+    ..45421231..........
+    .45423..1...........
+    4542343.............
+    332.32..............
+    .1..1...............
+  `, gold);
+
+  // Shield
+  draw(`
+    ........4554........
+    ......455**554......
+    ...45554433445554...
+    455*4433####3344*554
+    4433##BBCCCCBB##3343
+    43##BBCCDddDCCBB##43
+    43#BCDDDEeeEDDDCB#43
+    43#BCDDDDeeDDDDCB#43
+    43#BCE*ee**ee*ECB#43
+    43#BCDDdd**ddDDCB#43
+    33#BCCCCCeeCCCCCB#32
+    .43#BCCCCeeCCCCB#32.
+    .43#BBCCCddCCCBB#32.
+    ..43#BBBBddBBBB#32..
+    ..243#ABBccBBA#331..
+    ...244#AAccAA#331...
+    ....244##AA##331....
+    .....2344##3331.....
+    .......233331.......
+    .........22.........
+  `, gold, blue, steel);
+
+  // Fire
+  draw(`
+    .........44........
+    .........344.......
+    .........3444......
+    .........34443.....
+    ........344443.....
+    ...4...34444443....
+    ...44.3444D4443..4.
+    ...344444DD4433.44.
+    ..34444CDDDC344443.
+    ..3444CDDEDC334443.
+    .3444CDDEEEDC34443.
+    3444CDDDDEEDCC44432
+    3444CDDDDEEDDCC4432
+    344CCDDDEEEEDCC3332
+    233CCDDDE**EDDCC332
+    233CCDEEE***EDCC322
+    .233BCDEE**EEDCB22.
+    ..233BCDDEEDDCC22..
+    ...223BCCDDCCB21...
+    .....122BBB221.....
+  `, red, gold);
+
+  // Chest
+  draw(`
+    ..355DED5555DED553..
+    .3544DEE4444DEE4453.
+    34444D*D4444D*D44443
+    33333DED3333DED33333
+    34434CDC3443CDC34433
+    33333CCC3333CCC33333
+    22222CBC2222CBC22222
+    DEEEEDDDDDDDDDDEEEED
+    CBBCCBBB####BBBCCBBC
+    #######DEEEED#######
+    23333CD#DDDD#DC33332
+    34434CD#DddC#DC34433
+    33333CC#CbaB#CC33332
+    33323CB#BCCB#BC33232
+    23332CD2####2DC23332
+    DEDDDDDDDDDDDDDDDEED
+    CBBBCCCCCCCCCCCCBBBC
+    2112............2112
+  `, wood, gold, blue);
+
+  // Scroll
+  draw(`
+    .3444444444444443..
+    45***************3.
+    4**4444444444444*43
+    4*3c3d4455555554*43
+    343b2c3455555553432
+    .232#23455555552##.
+    .....3455cccc54....
+    ....34555555554....
+    ....3455cccccc4....
+    ....34555555543....
+    ....3455cccc543....
+    ...34555555543.....
+    ...34555555CCC.....
+    .344444444CDEDC....
+    45*******4DEDCC....
+    43544444443CCB.....
+    343c3c3432#BCCB....
+    .23333332.BB.BB....
+    ..........B...B....
+  `, cream, red, wood);
+
+  // Star
+  draw(`
+    .........44.........
+    .........55.........
+    ........4554........
+    ........4*54........
+    .......45*554.......
+    .......45*554.......
+    ...45555***555554...
+    455*****544444445554
+    .345555444444444432.
+    ..3344444444444432..
+    ...33444444444432...
+    ....334444444432....
+    .....3444444432.....
+    .....3444444432.....
+    ....344444334332....
+    ....344433223332....
+    ....34332..12332....
+    ...33321....12332...
+    ...221........122...
+  `, gold);
+
+  // Axe
+  draw(`
+    ........44..........
+    .......4553....DEB..
+    ......4542....DEDB..
+    .....4542....DECB...
+    ....45421...DECB....
+    ...455433211ECB.....
+    ...4*544331edb......
+    ..45*53431eddb......
+    ..45*4341edddc.....4
+    .45*5331eddc33211245
+    .4543331cdc33334455*
+    .454332Bcb1333455**5
+    .45332DCB.123445**52
+    .4321DCB...12345*52.
+    .321DCB.....123452..
+    ..BDCB.......1242...
+    .BDCB.........21....
+    BDCB................
+    CDC.................
+    BB..................
+  `, steel, wood, gold);
+
+  // Bow
+  draw(`
+    45*4................
+    d334554........cccde
+    d..223454....ccdddee
+    d.....23454...cdddee
+    .d......23454.bdccc.
+    .d........234DDcc...
+    .d.........BDDC.c...
+    .d........BDD#45....
+    ..d......BDD#.245...
+    ..d.....BDD#...245..
+    ..d....BDD#.....245.
+    ..d...BDD#.......24.
+    ..d..BDD#........24.
+    ...dBDD#..........34
+    ..cdDD#...........34
+    ..dDD#............24
+    .cdD#ddddd........24
+    .ddc......dddddd..24
+    .dc.............dd34
+    ..................44
+  `, gold, wood, steel);
+
+  // Feather
+  draw(`
+    ..............45554
+    ...........4455**43
+    .........4455555443
+    ........45555554433
+    .......45544554D32.
+    ......45534544D3...
+    .....45534444D3332.
+    .....4534444D43321.
+    ....4544444D43221..
+    ...4554444D4321....
+    ...454444D433221...
+    ...44444D433221....
+    ...3444D43221......
+    ...234D4321........
+    ....3D322..........
+    ....D32............
+    ...D3..............
+    ..D3...............
+    .D3................
+    C..................
+  `, teal, cream);
+
+  return canvas;
+};
+
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const text = (id, value) => { $(id).textContent = value; };
+  const { layout, cleanPrefix, filename } = GridMath;
+  const surface = $('preview'), stage = $('stage');
+  const numbers = ['cols','rows','tileW','tileH','marginX','marginY','gapX','gapY'];
+  const excluded = new Set();
+  let source, grid, mode = 'count', busy = false, hover = -1, keyboard = -1, loadId = 0;
+  let previewFrame;
+  const number = id => $(id).valueAsNumber;
+  const values = () => Object.fromEntries(numbers.map(id => [id,number(id)]));
+  const prefix = () => cleanPrefix($('prefix').value);
+  function tell(msg = '') {
+    text('alert',msg);
+    $('alert').hidden = !msg;
+  }
+  function showStats() {
+    const total = grid?.cells.length || 0, count = total - excluded.size;
+    text('tile', grid ? grid.tileW + ' × ' + grid.tileH + ' px' : '—');
+    text('layout', grid ? grid.cols + ' 列 × ' + grid.rows + ' 行' : '—');
+    text('selected', count + ' / ' + total);
+    const first = grid?.cells.find(cell => !excluded.has(cell.index));
+    text('sample', first ? '例如 ' + filename(prefix(), first.index, total) : '还没有选中格子');
+    $('export').disabled = busy || !count;
+    $('invert').disabled = busy || !grid;
+    $('all').disabled = busy || !excluded.size;
+    text('exportText', '下载 ZIP');
+    text('status', count ? '已选 ' + count + ' 格 · PNG' + ($('json').checked ? ' + JSON' : '') : '请选择要导出的格子');
+  }
+  function update() {
+    excluded.clear();
+    hover = keyboard = -1;
+    tell();
+    const valuesNow = values();
+    const offsets = numbers.slice(4).map(id => valuesNow[id]);
+    text('summary', offsets.some(x => x) ? '已设置' : '0 px');
+    try {
+      grid = layout({...valuesNow,width:source.width,height:source.height,mode});
+    } catch (error) {
+      grid = null;
+      tell(error.message);
+    }
+    $('note').hidden = !(grid && (grid.extraX || grid.extraY));
+    if (!$('note').hidden) text('note', '仅导出完整格子。右侧剩余 ' + grid.extraX + ' px，底部剩余 ' + grid.extraY + ' px。');
+    showStats();
+    drawSoon();
+  }
+  function setMode(newMode, sync = true) {
+    if (sync && newMode === mode) return;
+    if (sync && grid) {
+      for (const field of ['cols','rows','tileW','tileH']) $(field).value = grid[field];
+    }
+    mode = newMode;
+    $('byCount').hidden = mode !== 'count';
+    $('bySize').hidden = mode !== 'size';
+    $('count').setAttribute('aria-pressed', mode === 'count');
+    $('fixed').setAttribute('aria-pressed', mode === 'size');
+    update();
+  }
+  function reset() {
+    for (const id of numbers.slice(4)) $(id).value = 0;
+    $('spacing').open = false;
+    $('cols').value = Math.min(5,source.width);
+    $('rows').value = Math.min(3,source.height);
+    $('tileW').value = Math.min(32,source.width);
+    $('tileH').value = Math.min(32,source.height);
+    $('lines').checked = $('skip').checked = $('json').checked = true;
+    $('prefix').value = $('tag').hidden ? cleanPrefix($('name').textContent.replace(/\.[^.]*$/,'')).slice(0,48) : 'sprite';
+    setMode('count', false);
+  }
+  function showImage(image, name, example) {
+    if (source?.close) source.close();
+    source = image;
+    text('name',name);
+    $('name').title = name;
+    $('tag').hidden = !example;
+    text('size',image.width + ' × ' + image.height + ' px');
+    reset();
+  }
+  function demo() {
+    loadId++;
+    showImage(makeGridDemo(),'pixel-kit.png',true);
+  }
+  async function openFile(file) {
+    if (!file || busy) return;
+    const ticket = ++loadId;
+    tell();
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type)) return tell('请打开 PNG、JPG 或 WebP 静态图片。');
+    if (file.size > 48 * 1024 * 1024) return tell('文件超过 48 MB，请先缩小图片。');
+    try {
+      const image = await createImageBitmap(file);
+      if (ticket !== loadId || busy) { image.close(); return; }
+      if (image.width > 16384 || image.height > 16384 || image.width * image.height > 32000000) {
+        image.close();
+        return tell('图片尺寸过大，最大边长 16384 像素，总像素不超过 3200 万。');
+      }
+      showImage(image, file.name || 'clipboard.png',false);
+    } catch {
+      if (ticket === loadId) tell('无法读取这张图片，请检查文件是否完整，或尝试另存为 PNG。');
+    }
+  }
+  function drawSoon() {
+    if (!previewFrame) previewFrame = requestAnimationFrame(draw);
+  }
+  function draw() {
+    previewFrame = 0;
+    if (!source) return;
+    const scale = Math.min((stage.clientWidth - 32) / source.width,(stage.clientHeight - 32) / source.height);
+    const fitW = Math.max(1, Math.round(source.width*scale)), fitH = Math.max(1, Math.round(source.height*scale));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    surface.style.width = fitW + 'px';
+    surface.style.height = fitH + 'px';
+    surface.width = Math.round(fitW * dpr);
+    surface.height = Math.round(fitH * dpr);
+    const ctx = surface.getContext('2d');
+    ctx.imageSmoothingEnabled = scale < 1;
+    ctx.drawImage(source,0,0,surface.width,surface.height);
+    if (!grid) return;
+    const sx = surface.width/source.width, sy = surface.height/source.height;
+    const current = keyboard >= 0 ? keyboard : hover;
+    for (const cell of grid.cells) {
+      const {x,y,w,h,index} = cell, off = excluded.has(index);
+      const left = Math.round(x*sx), top = Math.round(y*sy);
+      const width = Math.round((x+w)*sx)-left, height = Math.round((y+h)*sy)-top;
+      if (off) {
+        ctx.fillStyle = 'rgba(9,19,26,.76)';
+        ctx.fillRect(left,top,width,height);
+        ctx.strokeStyle = '#99a8b4';
+        ctx.lineWidth = dpr;
+        ctx.beginPath();
+        ctx.moveTo(left+width*.17,top+height*.83);
+        ctx.lineTo(left+width*.83,top+height*.17);
+        ctx.stroke();
+      }
+      if ($('lines').checked && width > 3 && height > 3) {
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(128,235,208,.55)';
+        ctx.strokeRect(left+.5,top+.5,width-1,height-1);
+      }
+      if (index === current && !busy) {
+        ctx.strokeStyle = '#d6fc78';
+        ctx.lineWidth = 2*dpr;
+        ctx.strokeRect(left+dpr,top+dpr,width-2*dpr,height-2*dpr);
+      }
+    }
+  }
+  function at(e) {
+    if (!grid) return -1;
+    const bounds = surface.getBoundingClientRect();
+    const px = (e.clientX-bounds.left)*source.width/bounds.width;
+    const py = (e.clientY-bounds.top)*source.height/bounds.height;
+    return grid.cells.findIndex(c => px>=c.x && px<c.x+c.w && py>=c.y && py<c.y+c.h);
+  }
+  function toggle(index) {
+    if (!grid || busy || index < 0) return;
+    if (excluded.has(index)) excluded.delete(index); else excluded.add(index);
+    showStats();
+    drawSoon();
+  }
+  surface.onclick = e => toggle(at(e));
+  surface.onpointermove = e => {
+    const index = at(e);
+    if (hover !== index || keyboard !== -1) {
+      hover = index; keyboard = -1; drawSoon();
+    }
+  };
+  surface.onpointerleave = () => { hover = -1; drawSoon(); };
+  stage.onkeydown = e => {
+    if (!grid || busy) return;
+    const dir = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-grid.cols,ArrowDown:grid.cols};
+    if (!Object.hasOwn(dir,e.key) && e.key !== ' ') return;
+    e.preventDefault();
+    if (keyboard < 0) keyboard = 0;
+    else if (e.key !== ' ') keyboard = Math.max(0,Math.min(grid.cells.length-1,keyboard + dir[e.key]));
+    if (e.key === ' ') toggle(keyboard);
+    drawSoon();
+  };
+  stage.onblur = () => { keyboard = -1; drawSoon(); };
+  $('all').onclick = () => { excluded.clear(); showStats(); drawSoon(); };
+  $('invert').onclick = () => {
+    for (const {index} of grid.cells) {
+      if (excluded.has(index)) excluded.delete(index); else excluded.add(index);
+    }
+    showStats(); drawSoon();
+  };
+  $('lines').onchange = drawSoon;
+  $('demo').onclick = demo;
+  $('reset').onclick = reset;
+  $('count').onclick = () => setMode('count');
+  $('fixed').onclick = () => setMode('size');
+  $('open').onclick = () => $('picker').click();
+  $('picker').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+  $('help').onclick = () => $('guide').showModal();
+  $('prefix').oninput = showStats;
+  $('json').onchange = $('skip').onchange = showStats;
+  for (const field of numbers) $(field).oninput = update;
+  document.addEventListener('paste',e => { if (e.clipboardData.files.length) openFile(e.clipboardData.files[0]); });
+  document.addEventListener('dragover',e => {
+    e.preventDefault();
+    if (!busy && e.dataTransfer.types.includes('Files')) $('drop').hidden = false;
+  });
+  document.addEventListener('dragleave',e => { if (!e.relatedTarget) $('drop').hidden = true; });
+  document.addEventListener('drop',e => {
+    e.preventDefault();
+    $('drop').hidden = true;
+    openFile(e.dataTransfer.files[0]);
+  });
+  new ResizeObserver(drawSoon).observe(stage);
+
+  function isEmpty(ctx,w,h) {
+    // Read small bands, so skipping an empty high-resolution tile uses little scratch memory.
+    for (let y=0; y<h; y+=64) {
+      const data = ctx.getImageData(0,y,w,Math.min(h-y,64)).data;
+      for (let i=3; i<data.length; i+=4) if (data[i] !== 0) return false;
+    }
+    return true;
+  }
+  function lock(value) {
+    busy = value;
+    for (const id of ['open','demo','settings','export','all','invert']) $(id).disabled = value;
+    drawSoon();
+  }
+  function download(blob,name) {
+    const a = document.createElement('a');
+    a.download = name;
+    a.href = URL.createObjectURL(blob);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href),60000);
+  }
+  $('export').onclick = async () => {
+    if (!grid || busy) return;
+    const chosen = grid.cells.filter(c => !excluded.has(c.index));
+    if (!chosen.length) return;
+    const label = prefix();
+    const {cols,rows,tileW,tileH,cells} = grid;
+    const parts = [], frames = [];
+    const out = document.createElement('canvas');
+    out.width = tileW;
+    out.height = tileH;
+    const ctx = out.getContext('2d',{willReadFrequently:true});
+    let bytes = 0, done = 0, summary = '';
+    tell();
+    loadId++;
+    lock(true);
+    try {
+      for (const cell of chosen) {
+        if (done % 16 === 0) {
+          text('exportText','切分中 ' + done + ' / ' + chosen.length);
+          await new Promise(resolve => setTimeout(resolve,0));
+        }
+        ctx.clearRect(0,0,tileW,tileH);
+        ctx.drawImage(source,cell.x,cell.y,tileW,tileH,0,0,tileW,tileH);
+        done++;
+        if ($('skip').checked && isEmpty(ctx,tileW,tileH)) continue;
+        const name = filename(label,cell.index,cells.length);
+        const blob = await new Promise(resolve => out.toBlob(resolve,'image/png'));
+        if (!blob) throw new Error('浏览器未能导出 PNG，请尝试缩小图片。');
+        bytes += blob.size;
+        if (bytes > 128*1024*1024) throw new Error('导出总量超过 128 MB，请分批选择格子。');
+        parts.push({name,data:new Uint8Array(await blob.arrayBuffer())});
+        frames.push({name,...cell});
+      }
+      if (!frames.length) throw new Error('所选格子全部透明。请更改选择，或关闭「跳过全透明格」。');
+      if ($('json').checked) {
+        const meta = {version:1,width:source.width,height:source.height,cols,rows,tileW,tileH,frames};
+        parts.push({name:label + '.json',data:new TextEncoder().encode(JSON.stringify(meta,null,2)+'\n')});
+      }
+      const zip = GridZip.pack(parts);
+      download(new Blob([zip],{type:'application/zip'}),label + '.zip');
+      summary = '已打包 ' + frames.length + ' 张 PNG · 跳过 ' + (chosen.length - frames.length) + ' 张透明格';
+    } catch (error) {
+      tell(error.message || '导出失败，请缩小图片后重试。');
+    } finally {
+      out.width = out.height = 1;
+      lock(false);
+      showStats();
+      if (summary) text('status',summary);
+    }
+  };
+  demo();
+})();
+</script>
+</body>
+</html>
